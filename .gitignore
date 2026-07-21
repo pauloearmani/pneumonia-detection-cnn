@@ -1,0 +1,65 @@
+# ============================================================
+# .gitignore — Detecção de Pneumonia em Raio-X (UFOP / RP)
+# ============================================================
+
+# macOS
+.DS_Store
+._*
+
+# Windows
+Thumbs.db
+Desktop.ini
+
+# Modelos treinados (grandes demais para GitHub — regerar via notebook)
+*.keras
+*.h5
+*.hdf5
+*.pb
+*.pth
+*.pt
+*.onnx
+*.tflite
+
+# Kaggle / credenciais — NUNCA versionar
+kaggle.json
+.kaggle/
+access_token
+*.env
+.env.local
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# Datasets baixados (podem ser regerados)
+dataset/
+data/
+*.zip
+*.tar.gz
+
+# Outputs temporários do LibreOffice/Word
+~$*
+.~lock.*
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs e temporários
+*.log
+tmp/
+temp/

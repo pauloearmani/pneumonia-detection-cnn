@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Teleprompter — Seminário 2 (Pneumonia em Raio-X)</title>
+<style>
+  :root { --fs: 34px; --speed: 40; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: #0d0d0f; color: #f4f1ea; font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; }
+  body { overflow: hidden; }
+
+  /* Barra de controles */
+  #bar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 10px 14px; background: rgba(18,18,22,0.96);
+    border-bottom: 1px solid #2a2a30; backdrop-filter: blur(6px);
+  }
+  #bar button, #bar .chip {
+    font-size: 15px; font-weight: 600; color: #f4f1ea;
+    background: #26262e; border: 1px solid #3a3a44; border-radius: 10px;
+    padding: 9px 14px; cursor: pointer; user-select: none;
+  }
+  #bar button:active { background: #3a3a44; }
+  #play { background: #8B1E3F; border-color: #8B1E3F; min-width: 96px; }
+  #play.paused { background: #1E3A5F; border-color: #1E3A5F; }
+  .grp { display: flex; align-items: center; gap: 6px; }
+  .lbl { font-size: 12px; color: #9a938a; letter-spacing: .5px; }
+  #bar .small { padding: 9px 12px; }
+
+  /* Área de texto */
+  #stage { position: absolute; top: 0; left: 0; right: 0; bottom: 0; overflow-y: scroll; scroll-behavior: auto; -webkit-overflow-scrolling: touch; }
+  #script { max-width: 1000px; margin: 0 auto; padding: 60vh 28px 90vh 28px; }
+
+  .slide { margin: 0 0 46px 0; }
+  .tag {
+    display: inline-block; font-size: 16px; font-weight: 700; letter-spacing: 1px;
+    color: #0d0d0f; background: #C99B3F; border-radius: 8px; padding: 5px 14px; margin-bottom: 14px;
+  }
+  .time { font-size: 15px; color: #8a8378; font-weight: 600; margin-left: 8px; }
+  .who { display: inline-block; font-size: 13px; font-weight: 700; letter-spacing: 1px;
+    color: #7FB3D5; background: rgba(127,179,213,0.12); border-radius: 6px; padding: 3px 10px; margin-left: 8px; }
+  .say { font-size: var(--fs); line-height: 1.5; font-weight: 500; }
+  .say p { margin: 0 0 0.7em 0; }
+  .say .hi { color: #F0C674; font-weight: 700; }
+  .say .num { color: #7FB3D5; font-weight: 700; }
+  .cue { font-size: calc(var(--fs) * 0.62); color: #9a938a; font-style: italic; margin-top: 6px; border-left: 3px solid #3a3a44; padding-left: 14px; }
+
+  /* Linha central de leitura */
+  #readline { position: fixed; top: 46%; left: 0; right: 0; height: 0; border-top: 2px solid rgba(201,155,63,0.35); z-index: 5; pointer-events: none; }
+
+  #done { text-align: center; color: #6a655c; font-size: 22px; padding-top: 40px; }
+</style>
+</head>
+<body>
+
+<div id="bar">
+  <button id="play" class="paused" onclick="toggle()">▶ Rolar</button>
+  <div class="grp"><span class="lbl">Vel.</span>
+    <button class="small" onclick="spd(-8)">–</button>
+    <span class="chip" id="spdv">40</span>
+    <button class="small" onclick="spd(8)">+</button>
+  </div>
+  <div class="grp"><span class="lbl">Fonte</span>
+    <button class="small" onclick="fs(-3)">A–</button>
+    <button class="small" onclick="fs(3)">A+</button>
+  </div>
+  <button class="small" onclick="top()">↑ Início</button>
+  <div class="grp"><span class="lbl">Ir p/ slide</span>
+    <button class="small" onclick="go(0)">1</button>
+    <button class="small" onclick="go(1)">2</button>
+    <button class="small" onclick="go(2)">3</button>
+    <button class="small" onclick="go(3)">4</button>
+    <button class="small" onclick="go(4)">5</button>
+    <button class="small" onclick="go(5)">6</button>
+    <button class="small" onclick="go(6)">7</button>
+    <button class="small" onclick="go(7)">8</button>
+    <button class="small" onclick="go(8)">9</button>
+    <button class="small" onclick="go(9)">10</button>
+    <button class="small" onclick="go(10)">11</button>
+    <button class="small" onclick="go(11)">12</button>
+    <button class="small" onclick="go(12)">13</button>
+    <button class="small" onclick="go(13)">14</button>
+    <button class="small" onclick="go(14)">15</button>
+    <button class="small" onclick="go(15)">16</button>
+    <button class="small" onclick="go(16)">17</button>
+  </div>
+</div>
+
+<div id="readline"></div>
+
+<div id="stage">
+  <div id="script">
+
+    <!-- SLIDE 1 -->
+    <div class="slide" data-i="0">
+      <span class="tag">SLIDE 1 · Capa</span><span class="time">30 seg</span><span class="who">FABIO</span>
+      <div class="say">
+        <p>Boa tarde, pessoal. Essa é a nossa <span class="hi">segunda apresentação</span> do projeto de Reconhecimento de Padrões.</p>
+        <p>No S1 a gente contou o que ia fazer. Hoje vamos mostrar <span class="hi">como fizemos</span> e <span class="hi">o que deu</span>: implementação, resultados, análise crítica.</p>
+        <p>O tema, lembrando, é <span class="hi">detecção automática de pneumonia em raio-X de tórax</span> usando aprendizado por transferência com a InceptionV3.</p>
+        <p>Eu sou o Fabio, este é o Paulo, e vamos dividir a apresentação entre nós.</p>
+      </div>
+      <div class="cue">Respire fundo. Sorria. Fale devagar. Este é o momento de calibrar o tom.</div>
+    </div>
+
+    <!-- SLIDE 2 -->
+    <div class="slide" data-i="1">
+      <span class="tag">SLIDE 2 · Recap + Roteiro</span><span class="time">1 min</span><span class="who">FABIO</span>
+      <div class="say">
+        <p>Rápida amarração com o S1. Lá a gente <span class="hi">definiu o problema clínico</span> — pneumonia é a principal causa infecciosa de morte em crianças menores de 5 anos —, revisou <span class="num">seis</span> trabalhos da literatura, e escolheu duas coisas: a base <span class="hi">Kermany</span>, com 5.856 imagens pediátricas, e o método a replicar, também do <span class="hi">Kermany</span>.</p>
+        <p>Hoje o foco é execução. Vamos passar por <span class="hi">metodologia detalhada</span>, os <span class="hi">resultados</span> que obtivemos, uma análise de <span class="hi">explicabilidade</span> com Grad-CAM, comparação com a literatura e discussão.</p>
+        <p>No fim, a gente conclui.</p>
+      </div>
+      <div class="cue">Aponte pro card "HOJE NO S2" à direita. Não gaste tempo no recap — foco é o que vem.</div>
+    </div>
+
+    <!-- SLIDE 3 -->
+    <div class="slide" data-i="2">
+      <span class="tag">SLIDE 3 · Método escolhido</span><span class="time">1 min 30</span><span class="who">FABIO</span>
+      <div class="say">
+        <p>Então: o artigo que a gente escolheu para replicar é o <span class="hi">Kermany et al., 2018</span>, publicado na <span class="hi">Cell</span>. É a mesma base que estamos usando e é uma metodologia bem documentada.</p>
+        <p>Os ingredientes principais são três. Um: <span class="hi">InceptionV3 pré-treinada no ImageNet</span>. Dois: <span class="hi">transfer learning</span> — a gente reaproveita as features gerais aprendidas em milhões de imagens naturais. Três: a mesma base de <span class="num">5.856</span> imagens pediátricas, com acurácia reportada de aproximadamente <span class="num">92,8%</span>.</p>
+        <p>Cinco motivos para replicar exatamente esse artigo: publicação forte, base é dele mesmo (comparação direta), metodologia simples, um único modelo (sem ensemble complexo) e adequado ao nosso nível iniciante.</p>
+      </div>
+      <div class="cue">Ao dizer "cinco motivos", aponte pra lista da direita e conte com a mão.</div>
+    </div>
+
+    <!-- SLIDE 4 -->
+    <div class="slide" data-i="3">
+      <span class="tag">SLIDE 4 · Pipeline geral</span><span class="time">1 min</span><span class="who">FABIO</span>
+      <div class="say">
+        <p>Aqui está o <span class="hi">pipeline completo</span> do sistema. Da esquerda pra direita: a gente pega a imagem de raio-X, faz pré-processamento com data augmentation, alimenta a InceptionV3 pré-treinada, passa pelo nosso cabeçote de classificação e sai a predição: <span class="hi">Normal ou Pneumonia</span>.</p>
+        <p>É o mesmo pipeline clássico de qualquer projeto de visão computacional com deep learning — as caixas em cinza são pré-processamento, as em teal são o modelo pré-treinado, e a caixa em azul-marinho é a saída.</p>
+        <p>Embaixo, os parâmetros gerais: entrada de <span class="num">299 por 299</span>, batch <span class="num">32</span>, otimizador Adam, loss binary_crossentropy, tudo rodando no Colab com GPU T4.</p>
+      </div>
+      <div class="cue">Passe a mão pelo pipeline da esquerda pra direita ao explicar. Não pare.</div>
+    </div>
+
+    <!-- SLIDE 5 -->
+    <div class="slide" data-i="4">
+      <span class="tag">SLIDE 5 · Base de dados</span><span class="time">1 min</span><span class="who">FABIO</span>
+      <div class="say">
+        <p>Recap rápido da base. Total: <span class="num">5.856</span> imagens. Destas, <span class="num">1.583</span> são normais e <span class="num">4.273</span> são de pneumonia — ou seja, cerca de <span class="hi">73% pneumonia contra 27% normal</span>. Base desbalanceada.</p>
+        <p>A divisão já vem definida pelos autores: <span class="num">5.232</span> pro treino, apenas <span class="num">16</span> pra validação — esse é o ponto fraco da base, vou voltar a isso — e <span class="num">624</span> pro teste.</p>
+        <p>Como a base é desbalanceada, aplicamos duas correções: <span class="hi">class_weight balanceado</span>, que ajusta a função de perda, e data augmentation focado na classe minoritária. É isso que vem no próximo slide.</p>
+      </div>
+      <div class="cue">Enfatize a razão 2,7 pra 1. Prepare o público pra ideia de "trade-off" que virá.</div>
+    </div>
+
+    <!-- SLIDE 6 -->
+    <div class="slide" data-i="5">
+      <span class="tag">SLIDE 6 · Pré-processamento e augmentation</span><span class="time">1 min</span><span class="who">FABIO</span>
+      <div class="say">
+        <p>Duas partes aqui. Do lado esquerdo, o <span class="hi">pré-processamento aplicado em tudo</span> — treino, validação e teste. Redimensionamento pra <span class="num">299 por 299</span>, que é a entrada padrão da InceptionV3, normalização com a função <span class="hi">preprocess_input</span> do Keras, e o class_weight balanceado.</p>
+        <p>Do lado direito, o <span class="hi">data augmentation</span> — que é aplicado <span class="hi">só no treino</span>. Rotação aleatória de ±15 graus, zoom de até 10%, deslocamentos, e espelhamento horizontal.</p>
+        <p>Um cuidado importante: augmentation em validação e teste dá métricas infladas. Por isso, nesses conjuntos, só normalização.</p>
+      </div>
+      <div class="cue">Aponte pra caixa "SÓ TREINO" no card dourado. É um detalhe importante e comum errar.</div>
+    </div>
+
+    <!-- SLIDE 7 -->
+    <div class="slide" data-i="6">
+      <span class="tag">SLIDE 7 · Arquitetura</span><span class="time">1 min 30</span><span class="who">FABIO</span>
+      <div class="say">
+        <p>Agora a arquitetura em si, na esquerda. A imagem de entrada, <span class="num">299 por 299 por 3</span>, passa pela InceptionV3 congelada, sai um mapa de features, que vai pra um <span class="hi">Global Average Pooling</span> — colapsa o mapa num vetor de <span class="num">2048</span> dimensões —, depois um Dropout de <span class="num">0,3</span> pra regularizar, e por fim um Dense com <span class="hi">um único neurônio e sigmoide</span>, que dá a probabilidade de pneumonia.</p>
+        <p>Por que InceptionV3? Porque ela usa <span class="hi">módulos Inception</span> que combinam convoluções de tamanhos diferentes em paralelo, tem boa relação profundidade-parâmetros, e é a mesma arquitetura que o Kermany usou.</p>
+        <p>Sobre o cabeçote: é minimalista de propósito. Menos camadas = menos coisas pra ajustar = mais estabilidade em dataset pequeno.</p>
+      </div>
+      <div class="cue">Não decore nomes. Se travar em "GlobalAvgPool", diga "essa camada colapsa o mapa num vetor".</div>
+    </div>
+
+    <!-- SLIDE 8 -->
+    <div class="slide" data-i="7">
+      <span class="tag">SLIDE 8 · Treinamento em 2 fases</span><span class="time">2 min · IMPORTANTE</span><span class="who">FABIO</span>
+      <div class="say">
+        <p>Este slide é <span class="hi">chave</span>. A estratégia de treinamento tem duas fases.</p>
+        <p>Do lado esquerdo, <span class="hi">Fase 1: Feature Extraction</span>. A base InceptionV3 fica <span class="hi">congelada</span> — a gente treina só o cabeçote de classificação. As features do ImageNet já são um bom ponto de partida, então essa fase converge rápido. Learning rate de <span class="num">1 por 10 elevado a menos 4</span>, Adam, binary_crossentropy, no máximo <span class="num">10</span> épocas, class_weight balanceado.</p>
+        <p>Do lado direito, <span class="hi">Fase 2: Fine-tuning</span>. A gente <span class="hi">descongela as últimas 50 camadas</span> da InceptionV3 e re-treina junto com o cabeçote. Isso permite que o modelo se especialize para as particularidades das radiografias de tórax. Learning rate reduzido dez vezes, agora <span class="num">1 por 10 elevado a menos 5</span> — se não reduzir, arrisca destruir os pesos pré-treinados.</p>
+        <p>Nas duas fases usamos três callbacks: EarlyStopping para parar se travar, ReduceLROnPlateau para diminuir o LR se ficar em platô, e ModelCheckpoint para salvar o melhor modelo.</p>
+      </div>
+      <div class="cue">Vá com calma. Se perguntarem por que 50 camadas — resposta: heurística de Kermany, últimos blocos Inception.</div>
+    </div>
+
+    <!-- SLIDE 9 -->
+    <div class="slide" data-i="8">
+      <span class="tag">SLIDE 9 · Métricas</span><span class="time">1 min</span><span class="who">PAULO</span>
+      <div class="say">
+        <p>Rapidamente, seis métricas. Acurácia dá o panorama geral. Precisão responde: "do que sinalizei como pneumonia, quanto era mesmo?". Sensibilidade responde: "das pneumonias reais, quantas detectei?" — essa é a <span class="hi">crítica em medicina</span>. Especificidade é o análogo pros normais. F1-score é a média harmônica de precisão e recall. AUC-ROC mede a capacidade discriminativa geral.</p>
+        <p>Fica a frase que quero que <span class="hi">vocês lembrem</span>: em diagnóstico médico, <span class="hi">falso negativo é pior que falso positivo</span>. Uma pneumonia não detectada é grave. Um alarme falso pode ser descartado por revisão médica. Por isso a sensibilidade é a nossa métrica-chave.</p>
+      </div>
+      <div class="cue">Ao dizer "crítica em medicina", pause por meio segundo. É a ideia mais importante deste bloco.</div>
+    </div>
+
+    <!-- SLIDE 10 -->
+    <div class="slide" data-i="9">
+      <span class="tag">SLIDE 10 · Curvas de aprendizado</span><span class="time">1 min</span><span class="who">PAULO</span>
+      <div class="say">
+        <p>Vamos aos resultados. Aqui as <span class="hi">curvas de aprendizado</span>, loss à esquerda, acurácia à direita. A linha vertical tracejada marca o <span class="hi">início da Fase 2</span>, o fine-tuning.</p>
+        <p>Três observações. Um: convergência estável na Fase 1 — a loss cai suave. Dois: quando começa o fine-tuning, tem uma <span class="hi">melhoria adicional visível</span> nas duas curvas. Três: as curvas de treino e validação andam próximas — sem sinais de overfitting significativo.</p>
+        <p>O treinamento completo levou cerca de <span class="num">30 minutos</span> na GPU T4 gratuita do Colab.</p>
+      </div>
+      <div class="cue">Aponte a linha tracejada ao dizer "início da Fase 2". Se possível, mova o cursor pra ela.</div>
+    </div>
+
+    <!-- SLIDE 11 -->
+    <div class="slide" data-i="10">
+      <span class="tag">SLIDE 11 · Resultados globais</span><span class="time">1 min 30 · IMPORTANTE</span><span class="who">PAULO</span>
+      <div class="say">
+        <p>Este slide é onde estão <span class="hi">os números finais</span>. Avaliamos no conjunto de teste, que tem <span class="num">624</span> imagens que o modelo nunca viu.</p>
+        <p><span class="hi">Acurácia: 87,82%</span>. <span class="hi">Sensibilidade: 96,67%</span>. <span class="hi">F1-score: 90,84%</span>. E <span class="hi">AUC-ROC: 0,962</span>.</p>
+        <p>Na tabela abaixo, os dois números complementares: precisão de <span class="num">85,68%</span> e especificidade de <span class="num">73,08%</span>.</p>
+        <p>O grande destaque é a sensibilidade. Ela quer dizer que, das <span class="num">390</span> pneumonias reais no teste, o modelo detectou <span class="num">377</span>. <span class="hi">Só 13 passaram batido</span>. Isso é ~3,3% de casos perdidos, o que é excelente pro contexto clínico.</p>
+        <p>O ponto fraco é a especificidade — voltamos nele no próximo slide.</p>
+      </div>
+      <div class="cue">NÃO CORRA. Cada número tem que ser dito com pausa. Este é o coração da apresentação.</div>
+    </div>
+
+    <!-- SLIDE 12 -->
+    <div class="slide" data-i="11">
+      <span class="tag">SLIDE 12 · Matriz de confusão</span><span class="time">1 min</span><span class="who">PAULO</span>
+      <div class="say">
+        <p>A matriz de confusão detalha os erros. À esquerda, a matriz visual. À direita, os quatro números que importam.</p>
+        <p><span class="hi">377 verdadeiros positivos</span> — pneumonias corretamente detectadas. Só <span class="hi">13 falsos negativos</span> — pneumonias que passaram batido. E <span class="hi">63 falsos positivos</span> — casos normais sinalizados como pneumonia. E <span class="hi">171 verdadeiros negativos</span> — normais corretamente identificados.</p>
+        <p>Repare no <span class="hi">trade-off</span>: o modelo prioriza detectar pneumonia — <span class="num">13 falsos negativos</span> vs <span class="num">63 falsos positivos</span>. Isso é o que a gente <span class="hi">quer</span> em um sistema de auxílio ao diagnóstico: prefere alarme falso a deixar passar um caso real.</p>
+      </div>
+      <div class="cue">Ao dizer "trade-off", aponte pra caixa vermelha dos 13 e depois pra caixa dourada dos 63.</div>
+    </div>
+
+    <!-- SLIDE 13 -->
+    <div class="slide" data-i="12">
+      <span class="tag">SLIDE 13 · Curva ROC</span><span class="time">1 min</span><span class="who">PAULO</span>
+      <div class="say">
+        <p>A curva ROC mostra o comportamento do modelo em diferentes thresholds de decisão. À esquerda, a curva; à direita, o número: <span class="hi">AUC igual a 0,962</span>.</p>
+        <p>Rápida interpretação. Uma classificação aleatória teria AUC de <span class="num">0,5</span> — a diagonal tracejada. Um classificador perfeito teria AUC de <span class="num">1,0</span>. A nossa curva se aproxima bastante do canto superior esquerdo, o que significa <span class="hi">alta sensibilidade combinada com boa especificidade</span> em uma ampla faixa de decisão.</p>
+        <p>Traduzindo: o modelo separa bem as duas classes. Se um clínico quisesse ajustar o threshold pra ser mais ou menos conservador, teria bastante margem de manobra.</p>
+      </div>
+      <div class="cue">Este slide é curto. Não estique. Passe pro próximo.</div>
+    </div>
+
+    <!-- SLIDE 14 -->
+    <div class="slide" data-i="13">
+      <span class="tag">SLIDE 14 · Grad-CAM</span><span class="time">1 min 30 · IMPORTANTE</span><span class="who">PAULO</span>
+      <div class="say">
+        <p>Agora a parte que mais impressiona: <span class="hi">explicabilidade via Grad-CAM</span>. À esquerda, seis exemplos do teste — três normais em cima, três pneumonias embaixo — com o mapa de calor sobreposto. Áreas em vermelho são as regiões que o modelo <span class="hi">mais usou</span> pra tomar a decisão.</p>
+        <p>Três observações, uma por caixa à direita.</p>
+        <p>Nas <span class="hi">pneumonias corretamente classificadas</span>, o modelo foca em áreas de <span class="hi">opacidade pulmonar e mediastino</span> — que é exatamente onde um radiologista olharia.</p>
+        <p>Nos <span class="hi">normais corretos</span>, o mapa fica difuso e de baixa intensidade — o modelo não encontra padrão suspeito.</p>
+        <p>E aqui tem um caso interessante: uma imagem <span class="hi">Normal foi mal classificada como Pneumonia</span> com alta confiança (probabilidade 0,901). O Grad-CAM mostra que o modelo focou no <span class="hi">lobo superior direito</span>. Provavelmente confundiu uma variação anatômica com padrão de consolidação. É a origem qualitativa dos falsos positivos.</p>
+        <p>E o mais importante: <span class="hi">nenhum caso mostrou foco em artefatos</span> — marcadores radiológicos, bordas, cabos. Isso indica <span class="hi">ausência de viés</span> de rotulação. É o mesmo tipo de checagem que a literatura clínica exige.</p>
+      </div>
+      <div class="cue">Vá caso por caso. Aponte pra imagem esquerda ao falar de cada. Este slide impressiona — dê tempo pra ele.</div>
+    </div>
+
+    <!-- SLIDE 15 -->
+    <div class="slide" data-i="14">
+      <span class="tag">SLIDE 15 · Comparação com literatura</span><span class="time">1 min 30</span><span class="who">PAULO</span>
+      <div class="say">
+        <p>Chegou a hora de comparar o nosso modelo com os cinco trabalhos do S1. Todos foram avaliados na mesma base Kermany. Última linha, <span class="hi">Este trabalho</span>: 87,82%.</p>
+        <p>Interpretação rápida. Nós ficamos <span class="hi">no meio da tabela</span>. Abaixo de Kermany (92,8%) — que usou InceptionV3 com fine-tuning provavelmente mais agressivo. Abaixo de Chouhan (96,4%) e Rahman (98%) — que usaram estratégias mais sofisticadas: ensemble de <span class="num">5</span> CNNs e DenseNet201, respectivamente.</p>
+        <p>Mas duas leituras importantes. Uma: <span class="hi">empate técnico com Ayan e Ünver</span>, que usaram VGG16 com transfer learning — 87,82% vs 87,0%.</p>
+        <p>Duas — e essa é a mais legal: nossa <span class="hi">sensibilidade de 96,67%</span> é competitiva com o recall de 99,62% do <span class="hi">Chouhan</span>. Isso é impressionante porque o Chouhan usa <span class="hi">cinco CNNs em ensemble</span>, e a gente usa <span class="hi">uma só</span>. A relação custo-benefício da nossa proposta é boa.</p>
+      </div>
+      <div class="cue">Aponte pra última linha da tabela ao dizer "Este trabalho". Deixe o ponto do custo-benefício ecoar.</div>
+    </div>
+
+    <!-- SLIDE 16 -->
+    <div class="slide" data-i="15">
+      <span class="tag">SLIDE 16 · Discussão + Limitações</span><span class="time">1 min 30</span><span class="who">PAULO</span>
+      <div class="say">
+        <p>Agora a parte crítica: o que a gente aprendeu e o que <span class="hi">não</span> aprendeu.</p>
+        <p>Do lado esquerdo, o que aprendemos. O modelo assumiu um trade-off <span class="hi">deliberado</span>: priorizar sensibilidade, apropriado pra medicina. A especificidade de 73% mostra que existe margem — o threshold de 0,5 pode ser ajustado. O Grad-CAM confirmou que as decisões são <span class="hi">plausíveis</span>. E uma abordagem simples chegou em F1 de <span class="num">90,84%</span> — não precisa de ensemble pra ter resultado defensável.</p>
+        <p>Do lado direito, os pontos frágeis. Um: a base é só <span class="hi">pediátrica</span>, de 1 a 5 anos. Não dá pra estender pra adultos sem novos testes. Dois: o conjunto de <span class="hi">validação tem só 16 imagens</span> — decisões de early stopping ficam menos confiáveis. Três: <span class="hi">sem validação externa</span>, ou seja, sem testar em outros hospitais ou países.</p>
+        <p>Como trabalhos futuros: ajustar o threshold via curva precisão-recall, fazer validação cruzada estratificada, e testar arquiteturas alternativas — ResNet50, EfficientNet, ou até ensembles.</p>
+      </div>
+      <div class="cue">Este slide mostra maturidade. Diga as limitações com clareza — não peça desculpas por elas.</div>
+    </div>
+
+    <!-- SLIDE 17 -->
+    <div class="slide" data-i="16">
+      <span class="tag">SLIDE 17 · Conclusão / Obrigado</span><span class="time">45 seg</span><span class="who">PAULO + FABIO</span>
+      <div class="say">
+        <p>Fechando com três pontos.</p>
+        <p>Um: <span class="hi">replicamos com sucesso</span> a metodologia do Kermany usando InceptionV3 com transfer learning.</p>
+        <p>Dois: a nossa <span class="hi">sensibilidade de 96,67%</span> é comparável ao estado da arte, mesmo usando uma abordagem drasticamente mais simples.</p>
+        <p>Três: entregamos uma <span class="hi">baseline reprodutível</span>, documentada, e com Grad-CAM pra confirmar que o modelo está olhando pros lugares certos.</p>
+        <p><span class="hi">Muito obrigado</span> pela atenção. Estamos abertos pras perguntas.</p>
+      </div>
+      <div class="cue">Pause 2 segundos após "obrigado". Olhe pra plateia. Sorria. Espere.</div>
+    </div>
+
+    <div id="done">— fim —</div>
+
+  </div>
+</div>
+
+<script>
+  var stage = document.getElementById('stage');
+  var scriptEl = document.getElementById('script');
+  var playing = false;
+  var speed = 40;      // pixels por segundo
+  var raf = null, last = null;
+
+  function step(ts){
+    if(!playing){ return; }
+    if(last === null) last = ts;
+    var dt = (ts - last) / 1000;
+    last = ts;
+    stage.scrollTop += speed * dt;
+    if(stage.scrollTop + stage.clientHeight >= stage.scrollHeight - 2){
+      pause();
+      return;
+    }
+    raf = requestAnimationFrame(step);
+  }
+  function play(){
+    if(playing) return;
+    playing = true; last = null;
+    var b = document.getElementById('play');
+    b.textContent = '❚❚ Pausar'; b.classList.remove('paused');
+    raf = requestAnimationFrame(step);
+  }
+  function pause(){
+    playing = false;
+    if(raf) cancelAnimationFrame(raf);
+    var b = document.getElementById('play');
+    b.textContent = '▶ Rolar'; b.classList.add('paused');
+  }
+  function toggle(){ playing ? pause() : play(); }
+  function spd(d){
+    speed = Math.max(8, Math.min(160, speed + d));
+    document.getElementById('spdv').textContent = speed;
+  }
+  function fs(d){
+    var cur = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--fs'));
+    cur = Math.max(20, Math.min(70, cur + d));
+    document.documentElement.style.setProperty('--fs', cur + 'px');
+  }
+  function top(){ pause(); stage.scrollTop = 0; }
+  function go(i){
+    pause();
+    var el = scriptEl.querySelector('.slide[data-i="'+i+'"]');
+    if(el){
+      var target = el.offsetTop - window.innerHeight * 0.40;
+      stage.scrollTop = target;
+    }
+  }
+  stage.addEventListener('click', function(e){
+    if(e.target.closest('#bar')) return;
+    toggle();
+  });
+  document.addEventListener('keydown', function(e){
+    if(e.code === 'Space'){ e.preventDefault(); toggle(); }
+    if(e.code === 'ArrowUp'){ e.preventDefault(); spd(8); }
+    if(e.code === 'ArrowDown'){ e.preventDefault(); spd(-8); }
+  });
+</script>
+</body>
+</html>
